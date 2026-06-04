@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>매장 손익/BEP 계산기</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <p class="eyebrow">Store Profit Planner</p>
+      <h1>매장 손익/BEP 계산기</h1>
+    </div>
+    <div class="top-actions">
+      <button class="ghost-button" id="printButton" type="button">인쇄</button>
+      <button class="ghost-button" id="exportButton" type="button">CSV</button>
+      <button class="danger-button" id="resetButton" type="button">초기화</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary-band" aria-label="핵심 결과">
+      <div class="summary-card">
+        <span class="metric-label">점주 BEP 연매출</span>
+        <strong id="ownerBepAnnual">-</strong>
+        <small id="ownerBepMonthly">월 -</small>
+      </div>
+      <div class="summary-card">
+        <span class="metric-label">현재 선택 월순익</span>
+        <strong id="selectedMonthlyProfit">-</strong>
+        <small id="selectedScenarioName">-</small>
+      </div>
+      <div class="summary-card">
+        <span class="metric-label">본사 BEP 연매출</span>
+        <strong id="hqBepAnnual">-</strong>
+        <small id="hqProfitAtOwnerBep">점주 BEP 시 본사 -</small>
+      </div>
+      <div class="summary-card">
+        <span class="metric-label">목표 월순익 필요 연매출</span>
+        <strong id="targetSalesAnnual">-</strong>
+        <small id="targetSalesMonthly">월 -</small>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="계산기 화면">
+      <button class="tab active" type="button" data-tab="dashboard">손익 요약</button>
+      <button class="tab" type="button" data-tab="inputs">기본 입력</button>
+      <button class="tab" type="button" data-tab="forecast">월별 예측</button>
+      <button class="tab" type="button" data-tab="sensitivity">민감도</button>
+    </nav>
+
+    <section class="tab-panel active" id="dashboardPanel">
+      <div class="two-column">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Scenario</p>
+              <h2>시나리오별 손익</h2>
+            </div>
+            <label class="compact-field">
+              <span>선택</span>
+              <select id="selectedScenario"></select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="scenarioTable"></table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Break-even</p>
+              <h2>BEP 구조</h2>
+            </div>
+          </div>
+          <div class="bep-stack">
+            <div class="bep-line">
+              <span>월 고정비</span>
+              <strong id="fixedMonthlyCost">-</strong>
+            </div>
+            <div class="bep-line">
+              <span>연 변동비율</span>
+              <strong id="variableRate">-</strong>
+            </div>
+            <div class="bep-line">
+              <span>대리점 마진율</span>
+              <strong id="marginRate">-</strong>
+            </div>
+            <div class="bep-meter" aria-hidden="true">
+              <div id="bepMeterFill"></div>
+            </div>
+            <div class="formula-box" id="bepFormula"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">Head Office</p>
+            <h2>본사 손익분석</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="hqTable"></table>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="inputsPanel">
+      <div class="input-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Store</p>
+              <h2>매장 기본</h2>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>매장명</span>
+              <input id="storeName" type="text" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>목표 월순익</span>
+              <input id="targetMonthlyProfitInput" type="number" step="10000" min="0">
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Rates</p>
+              <h2>매출/마진 비율</h2>
+            </div>
+          </div>
+          <div class="editable-list" id="rateInputs"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Investment</p>
+              <h2>투자비</h2>
+            </div>
+          </div>
+          <div class="editable-list" id="investmentInputs"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Expense</p>
+              <h2>월 운영비</h2>
+            </div>
+          </div>
+          <div class="editable-list" id="expenseInputs"></div>
+        </section>
+
+        <section class="panel wide-panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Scenarios</p>
+              <h2>매출 시나리오</h2>
+            </div>
+            <button class="primary-button" id="addScenarioButton" type="button">+ 추가</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="scenarioInputTable"></table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="forecastPanel">
+      <div class="two-column">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Forecast</p>
+              <h2>연간 예측</h2>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>예측 연매출</span>
+              <input id="forecastAnnualSales" type="number" step="1000000" min="0">
+            </label>
+            <label class="field">
+              <span>기준 시나리오</span>
+              <select id="forecastScenario"></select>
+            </label>
+          </div>
+          <div class="forecast-kpis">
+            <div>
+              <span>예상 연순익</span>
+              <strong id="forecastAnnualProfit">-</strong>
+            </div>
+            <div>
+              <span>평균 월순익</span>
+              <strong id="forecastAvgProfit">-</strong>
+            </div>
+            <div>
+              <span>투자 회수</span>
+              <strong id="paybackMonths">-</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Monthly Index</p>
+              <h2>월별 계절지수</h2>
+            </div>
+            <button class="ghost-button" id="flatSeasonalityButton" type="button">100%</button>
+          </div>
+          <div class="seasonality-grid" id="seasonalityInputs"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">Monthly Profit</p>
+            <h2>월별 손익 예측</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="forecastTable"></table>
+        </div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="sensitivityPanel">
+      <div class="two-column">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Target</p>
+              <h2>목표 순익 역산</h2>
+            </div>
+          </div>
+          <div class="target-box">
+            <div>
+              <span>목표 월순익</span>
+              <strong id="targetMonthlyProfitView">-</strong>
+            </div>
+            <div>
+              <span>필요 월매출</span>
+              <strong id="targetMonthlySalesView">-</strong>
+            </div>
+            <div>
+              <span>필요 연매출</span>
+              <strong id="targetAnnualSalesView">-</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Owner Cost</p>
+              <h2>점주 비용 구성</h2>
+            </div>
+          </div>
+          <div class="cost-bars" id="costBars"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">Sensitivity</p>
+            <h2>월매출/마진율 민감도</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table heat-table" id="sensitivityTable"></table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <template id="inputRowTemplate">
+    <label class="edit-row">
+      <span></span>
+      <input type="number">
+      <small></small>
+    </label>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>
